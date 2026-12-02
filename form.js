@@ -25,7 +25,7 @@ const source = (new URLSearchParams(location.search).get("site") || "").slice(0,
 
 const f = {
   consent: false, full_name: "", hn: "", phone: "", sex: null, birth_date: "", bd_d: "", bd_m: "", bd_y: "",
-  patient_weight: "", patient_height: "", wh_unknown: false, a: null, b: null, c: null, d: null, e: null, protein_items: {},
+  patient_weight: "", patient_height: "", calf: "", wh_unknown: false, a: null, b: null, c: null, d: null, e: null, protein_items: {},
 };
 let step = 0;
 
@@ -38,9 +38,10 @@ function validate(s) {
     if (f.birth_date === "invalid" || ageFromBirth(f.birth_date) === null) return "วันเกิดไม่ถูกต้อง เช่น เดือนนี้ไม่มีวันที่ 31";
     if (!f.wh_unknown) {
       const w = Number(f.patient_weight), h = Number(f.patient_height);
-      if (!f.patient_weight || !f.patient_height) return "กรุณากรอกน้ำหนักและส่วนสูง (ประมาณได้) หรือติ๊ก 'ไม่ทราบ'";
+      if (!f.patient_weight || !f.patient_height) return "กรุณากรอกน้ำหนักและส่วนสูง (ใส่ค่าประมาณได้)";
       if (w < 20 || w > 250) return "น้ำหนักไม่ถูกต้อง (20–250 กก.)";
       if (h < 100 || h > 220) return "ส่วนสูงไม่ถูกต้อง (100–220 ซม.)";
+      if (f.calf && (Number(f.calf) < 15 || Number(f.calf) > 60)) return "เส้นรอบวงน่องไม่ถูกต้อง (15–60 ซม.)";
     }
   }
   if (s === 1 && QK.some((k) => f[k] === null)) return "กรุณาตอบให้ครบทุกข้อ";
@@ -76,7 +77,8 @@ function stepHTML() {
         ${field("patient_height", "ส่วนสูง (ซม.) *", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 155"' + (f.wh_unknown ? " disabled" : ""))}</div>
       <div class="bmi-chip" id="bmiChip" ${bmiInfo() ? "" : "hidden"}>${bmiInfo()}</div>
       <p class="muted" style="margin:-6px 0 8px">ระบบคำนวณดัชนีมวลกาย (BMI) ให้อัตโนมัติ ใส่ค่าประมาณได้</p>
-      <label class="mini-check"><input type="checkbox" id="whUnknown" ${f.wh_unknown ? "checked" : ""}> ไม่ทราบน้ำหนัก/ส่วนสูง (ให้เจ้าหน้าที่วัดให้)</label>
+      ${field("calf", "เส้นรอบวงน่อง CC (ซม.) (ถ้าวัดได้)", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 32"')}
+      <p class="muted" style="margin:-6px 0 14px">วัดรอบน่องส่วนที่ใหญ่ที่สุด</p>
       <label class="choice${f.consent ? " on" : ""}" id="consentBox">
         <input type="checkbox" id="consent" ${f.consent ? "checked" : ""}>
         <span>ข้าพเจ้ายินยอมให้โรงพยาบาลเก็บและใช้ข้อมูลนี้เพื่อการประเมินและดูแลภาวะโภชนาการของข้าพเจ้า</span>
@@ -108,6 +110,7 @@ function stepHTML() {
     <dt>วันเกิด</dt><dd>${esc(thaiDate(f.birth_date))}</dd>
     <dt>HN / โทร</dt><dd>${esc(f.hn || "-")} / ${esc(f.phone || "-")}</dd>
     <dt>น้ำหนัก / ส่วนสูง</dt><dd>${f.wh_unknown ? "ไม่ทราบ (ให้เจ้าหน้าที่วัด)" : `${esc(f.patient_weight)} กก. / ${esc(f.patient_height)} ซม.<br><span class="muted">${bmiInfo()}</span>`}</dd>
+    <dt>รอบน่อง</dt><dd>${f.calf ? `${esc(f.calf)} ซม.` : "-"}</dd>
     ${QK.map((k, i) => `<dt>ข้อ ${i + 1}</dt><dd>${esc(ans(k))}</dd>`).join("")}
     <dt>อาหารที่ใส่</dt><dd>${esc(foods)}</dd></dl></div>`;
 }
