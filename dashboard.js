@@ -3,7 +3,7 @@ import { CATEGORY, PROTEIN_RESULTS, PROTEIN_ITEMS, FOLLOWUPS } from "./mna.js";
 
 const app = document.getElementById("app");
 const thaiDate = (offsetDays = 0) => new Date(Date.now() + 7 * 3600e3 - offsetDays * 86400e3).toISOString().slice(0, 10);
-const st = { rows: [], from: thaiDate(6), to: thaiDate(0), status: "all", cat: "all", q: "" };
+const st = { fresh: new Set(), rows: [], from: thaiDate(6), to: thaiDate(0), status: "all", cat: "all", q: "" };
 
 await requireStaff("dashboard.html");
 
@@ -19,7 +19,8 @@ app.innerHTML = `
     <label style="flex:1;min-width:200px">ค้นหา (ชื่อ / HN / โทร / รหัส)<br><input type="text" id="q" style="width:100%"></label>
   </div>
   <div class="err" id="err" hidden></div>
-  <p class="muted" id="upd"></p>
+  <div class="live-row"><span class="live-dot" id="liveDot"></span><span id="liveTxt">กำลังเชื่อมต่อแบบเรียลไทม์...</span><span class="muted" id="upd"></span></div>
+  <div class="toast-wrap" id="toasts"></div>
   <div id="list"><p class="muted">กำลังโหลด...</p></div>`;
 
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,7 @@ async function load() {
   if (error) { $("err").textContent = "โหลดข้อมูลไม่สำเร็จ: " + error.message; $("err").hidden = false; return; }
   $("err").hidden = true;
   st.rows = data || [];
-  $("upd").textContent = `อัปเดตล่าสุด ${new Date().toLocaleTimeString("th-TH")} (รีเฟรชอัตโนมัติทุก 30 วินาที)`;
+  $("upd").textContent = `· อัปเดตล่าสุด ${new Date().toLocaleTimeString("th-TH")}`;
   render();
 }
 
@@ -59,7 +60,7 @@ function render() {
     <th>รหัส</th><th>เวลาส่ง</th><th>ชื่อ-สกุล</th><th>HN</th><th>อายุ</th><th>MNA</th><th>ผล</th><th>โปรตีน (ก.)</th><th>สถานะ</th>
     </tr></thead><tbody>${rows.map((r) => {
       const c = r.mna_category && CATEGORY[r.mna_category];
-      return `<tr data-id="${esc(r.id)}">
+      return `<tr data-id="${esc(r.id)}" class="${st.fresh.has(r.id) ? "fresh" : ""}">
         <td><span class="code-pill">${esc(r.ref_code)}</span></td>
         <td>${esc(new Date(r.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }))}</td>
         <td><strong>${esc(r.full_name)}</strong></td><td>${esc(r.hn || "-")}</td><td>${esc(r.age ?? "-")}</td>
@@ -102,6 +103,47 @@ $("q").oninput = (e) => { st.q = e.target.value; render(); };
 $("reload").onclick = load;
 $("csv").onclick = exportCSV;
 $("list").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) location.href = "view.html?id=" + encodeURIComponent(tr.dataset.id); };
+
+// ---------- Realtime: แบบประเมินใหม่ขึ้นทันทีโดยไม่ต้องรีเฟรช ----------
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.16);
+      o.start(ctx.currentTime + i * 0.18); o.stop(ctx.currentTime + i * 0.18 + 0.2);
+    });
+  } catch { /* เบราว์เซอร์อาจบล็อกเสียงจนกว่าจะคลิกหน้าเว็บ */ }
+}
+function toast(r) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<div class="t-ic">🔔</div><div><div class="t-title">มีแบบประเมินใหม่</div>
+    <div>${esc(r.full_name)} · <span class="code-pill">${esc(r.ref_code)}</span></div></div>`;
+  el.onclick = () => { location.href = "view.html?id=" + encodeURIComponent(r.id); };
+  $("toasts").prepend(el);
+  setTimeout(() => el.classList.add("out"), 9000);
+  setTimeout(() => el.remove(), 9600);
+}
+function setLive(ok) {
+  $("liveDot").classList.toggle("on", ok);
+  $("liveTxt").textContent = ok ? "เรียลไทม์: รายการใหม่จะขึ้นทันที" : "ไม่ได้เชื่อมต่อเรียลไทม์ (รีเฟรชเองทุก 30 วินาที)";
+}
+sb.channel("assessments-live")
+  .on("postgres_changes", { event: "*", schema: "public", table: "assessments" }, (p) => {
+    if (p.eventType === "INSERT" && p.new) {
+      st.fresh.add(p.new.id);
+      toast(p.new); beep();
+      document.title = "🔔 ใหม่ · MNA Dashboard";
+      setTimeout(() => { st.fresh.delete(p.new.id); render(); }, 15000);
+    }
+    load();
+  })
+  .subscribe((status) => setLive(status === "SUBSCRIBED"));
+window.addEventListener("focus", () => { document.title = "MNA Dashboard"; });
 
 load();
 setInterval(load, 30000);
