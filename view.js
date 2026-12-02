@@ -166,10 +166,20 @@ async function save(complete) {
   };
   if (complete) { patch.status = "completed"; patch.completed_at = new Date().toISOString(); }
   $("saveDone").disabled = $("saveDraft").disabled = true;
-  const { data, error } = await sb.from("assessments").update(patch).eq("id", id).select("updated_at").single();
+  // บันทึกผ่าน POST (rpc) แทน PATCH เพราะ firewall บางแห่งบล็อก PATCH
+  let res = await sb.rpc("save_assessment", { p_id: id, p: patch });
+  if (res.error && /fetch|network/i.test(res.error.message || "")) {
+    await new Promise((ok) => setTimeout(ok, 1200));
+    res = await sb.rpc("save_assessment", { p_id: id, p: patch }); // ลองซ้ำอีกครั้ง
+  }
   $("saveDone").disabled = $("saveDraft").disabled = false;
-  if (error) return flash("err", "บันทึกไม่สำเร็จ: " + error.message);
-  Object.assign(r, patch, { updated_at: data.updated_at });
+  if (res.error) {
+    const m = res.error.message || "";
+    return flash("err", /fetch|network/i.test(m)
+      ? "บันทึกไม่สำเร็จ: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง"
+      : /JWT|expired|not staff/i.test(m) ? "บันทึกไม่สำเร็จ: เซสชันหมดอายุ กรุณาออกจากระบบแล้วเข้าใหม่" : "บันทึกไม่สำเร็จ: " + m);
+  }
+  Object.assign(r, patch, { updated_at: res.data });
   flash("msg", complete ? "บันทึกและยืนยันผลแล้ว" : "บันทึกร่างแล้ว");
   refresh();
 }
