@@ -262,3 +262,39 @@ input, select, textarea { font-size: 16px; } /* กัน iOS ซูมอัต
   .bd-row select[data-bd="y"] { grid-column: span 2; }
   .stepper button { width: 36px; height: 36px; }
 }
+
+/* ---------- หน้าเจ้าหน้าที่: กระชับ ตัวเล็กกว่าหน้าคนไข้ ---------- */
+body.staff { font-size: 14.5px; line-height: 1.5; }
+body.staff .card { padding: 16px 18px; margin-bottom: 12px; border-radius: 14px; }
+body.staff .card h2 { font-size: 1rem; margin-bottom: 10px; }
+body.staff .card h2 .ic { width: 28px; height: 28px; font-size: .9rem; border-radius: 8px; }
+body.staff .q { margin-bottom: 14px; }
+body.staff .q-title { font-size: .93rem; margin-bottom: 7px; gap: 8px; }
+body.staff .q-title b { min-width: 22px; height: 22px; line-height: 22px; font-size: .78rem; border-radius: 6px; }
+body.staff .choices { gap: 5px; }
+body.staff .choice { padding: 7px 12px; gap: 10px; border-radius: 10px; border-width: 1px; font-size: .92rem; }
+body.staff .choice input { width: 17px; height: 17px; border-width: 1.5px; }
+body.staff .choice input::after { width: 7px; height: 7px; }
+body.staff .choice input[type=checkbox]::after { width: 4px; height: 8px; border-width: 0 2px 2px 0; }
+body.staff .choice .score { font-size: .78em; padding: 1px 8px; }
+body.staff label.field { margin-bottom: 10px; }
+body.staff label.field > span, body.staff .field-label { font-size: .85rem; margin-bottom: 4px; }
+body.staff input[type=text], body.staff input[type=number], body.staff input[type=date], body.staff input[type=email], body.staff select, body.staff textarea { padding: 8px 11px; border-radius: 9px; font-size: 14.5px; }
+body.staff .btn { padding: 9px 16px; border-radius: 10px; }
+body.staff .btn.sm { padding: 6px 12px; }
+body.staff .total-box { font-size: 1.05rem; padding: 12px 14px; border-radius: 12px; }
+body.staff .total-box strong { font-size: 1.7rem; }
+body.staff .total-box div { font-size: .9rem !important; }
+body.staff .kv { grid-template-columns: 120px 1fr; gap: 5px 12px; }
+body.staff .note, body.staff .err { padding: 8px 12px; font-size: .9rem; }
+body.staff table.list { font-size: .9rem; }
+body.staff table.list th, body.staff table.list td { padding: 9px 12px; }
+body.staff .stat { padding: 12px 14px; }
+body.staff .stat .lbl { font-size: .8rem; }
+body.staff .stat .n { font-size: 1.7rem; }
+body.staff .page-title h1 { font-size: 1.3rem; }
+body.staff .filters { padding: 10px 14px; gap: 10px; }
+body.staff .filters select, body.staff .filters input { padding: 6px 10px; font-size: .9rem; }
+body.staff .topbar .wrap-wide { padding-top: 8px; padding-bottom: 8px; }
+body.staff .topbar .brand .lg { width: 30px; height: 30px; }
+body.staff .topbar a.nav { font-size: .88rem; padding: 6px 12px; }

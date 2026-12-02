@@ -15,6 +15,7 @@ export async function requireStaff(active) {
   if (!data.session) { location.replace("login.html"); throw new Error("redirect"); }
   const { data: ok } = await sb.rpc("is_staff");
   if (!ok) { await sb.auth.signOut(); location.replace("login.html"); throw new Error("redirect"); }
+  document.body.classList.add("staff"); // หน้าเจ้าหน้าที่ใช้ตัวอักษรเล็กกว่าหน้าคนไข้
   const bar = document.createElement("header");
   bar.className = "topbar no-print";
   const link = (href, t) => `<a href="${href}" class="nav ${active === href ? "active" : ""}">${t}</a>`;
