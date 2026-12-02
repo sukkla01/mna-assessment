@@ -36,7 +36,6 @@ function validate(s) {
     if (!f.sex) return "กรุณาเลือกเพศ";
     if (!f.bd_d || !f.bd_m || !f.bd_y) return "กรุณาเลือกวันเกิดให้ครบ (วัน เดือน ปี)";
     if (f.birth_date === "invalid" || ageFromBirth(f.birth_date) === null) return "วันเกิดไม่ถูกต้อง เช่น เดือนนี้ไม่มีวันที่ 31";
-    if (!f.hn.trim() && !f.phone.trim()) return "กรุณากรอก HN หรือเบอร์โทรอย่างน้อย 1 อย่าง";
     if (!f.wh_unknown) {
       const w = Number(f.patient_weight), h = Number(f.patient_height);
       if (!f.patient_weight || !f.patient_height) return "กรุณากรอกน้ำหนักและส่วนสูง (ประมาณได้) หรือติ๊ก 'ไม่ทราบ'";
@@ -72,7 +71,7 @@ function stepHTML() {
           ${sel("y", "ปี พ.ศ.", Array.from({ length: 91 }, (_, i) => NOW_BE - 20 - i).map((y) => [y, y]))}
         </div>
         <div class="age-chip" id="age" ${age !== null ? "" : "hidden"}>${age !== null ? `อายุ ${age} ปี` : ""}</div></div>
-      <div class="row">${field("hn", "HN (ถ้าทราบ)")}${field("phone", "เบอร์โทร", "tel", 'inputmode="tel"')}</div>
+      <div class="row">${field("hn", "HN (ถ้าทราบ)")}${field("phone", "เบอร์โทร (ถ้ามี)", "tel", 'inputmode="tel"')}</div>
       <div class="row wh-row${f.wh_unknown ? " off" : ""}">${field("patient_weight", "น้ำหนัก (กก.) *", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 52"' + (f.wh_unknown ? " disabled" : ""))}
         ${field("patient_height", "ส่วนสูง (ซม.) *", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 155"' + (f.wh_unknown ? " disabled" : ""))}</div>
       <div class="bmi-chip" id="bmiChip" ${bmiInfo() ? "" : "hidden"}>${bmiInfo()}</div>
