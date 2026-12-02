@@ -46,7 +46,7 @@ app.innerHTML = `
         <dl class="kv">
           <dt>ชื่อ-สกุล</dt><dd>${esc(r.full_name)}</dd>
           <dt>เพศ / อายุ</dt><dd>${r.sex === "F" ? "หญิง" : r.sex === "M" ? "ชาย" : "-"} / ${esc(r.age ?? "-")} ปี</dd>
-          <dt>วันเกิด</dt><dd>${esc(r.birth_date || "-")}</dd>
+          <dt>วันเกิด</dt><dd>${r.birth_date ? esc((([y, m, d]) => `${+d}/${+m}/${+y + 543}`)(r.birth_date.split("-"))) : "-"}</dd>
           <dt>HN / โทร</dt><dd>${esc(r.hn || "-")} / ${esc(r.phone || "-")}</dd>
           <dt>วันที่ประเมิน</dt><dd>${esc(r.assessment_date)}</dd>
           ${r.patient_weight || r.patient_height ? `<dt>คนไข้แจ้งเอง</dt><dd>${esc(r.patient_weight || "-")} กก. / ${esc(r.patient_height || "-")} ซม.</dd>` : ""}

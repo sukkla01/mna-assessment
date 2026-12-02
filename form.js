@@ -2,12 +2,25 @@ import { sb, esc, choicesHTML, bindChoices } from "./sb.js";
 import { QUESTIONS, PROTEIN_ITEMS, ageFromBirth, proteinTotal } from "./mna.js";
 
 const STEPS = ["ข้อมูลทั่วไป", "คำถามสุขภาพ", "อาหารเมื่อวาน", "ตรวจทาน"];
+const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+const NOW_BE = new Date().getFullYear() + 543;
+// รวม วัน/เดือน/ปี พ.ศ. เป็น YYYY-MM-DD (ค.ศ.) ถ้าเป็นวันที่จริง
+function composeBirth() {
+  const d = Number(f.bd_d), m = Number(f.bd_m), y = Number(f.bd_y) - 543;
+  if (!d || !m || !f.bd_y) return "";
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return "invalid";
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+const thaiDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y + 543}`; };
+const sel = (k, ph, opts) => `<select data-bd="${k}" aria-label="${ph}"><option value="">${ph}</option>${opts.map(([v, t]) =>
+  `<option value="${v}" ${String(f["bd_" + k]) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
 const EMOJI = { meat: "🍗", tofu: "🧈", egg: "🥚", eggwhite: "🍳", beans: "🫘", rice: "🍚", vegCooked: "🥦", vegRaw: "🥗", milk: "🥛", soymilk: "🧃" };
 const app = document.getElementById("app");
 const source = (new URLSearchParams(location.search).get("site") || "").slice(0, 40);
 
 const f = {
-  consent: false, full_name: "", hn: "", phone: "", sex: null, birth_date: "",
+  consent: false, full_name: "", hn: "", phone: "", sex: null, birth_date: "", bd_d: "", bd_m: "", bd_y: "",
   patient_weight: "", patient_height: "", a: null, b: null, d: null, protein_items: {},
 };
 let step = 0;
@@ -17,7 +30,8 @@ function validate(s) {
     if (!f.consent) return "กรุณาติ๊กยินยอมให้เก็บข้อมูลก่อน";
     if (f.full_name.trim().length < 2) return "กรุณากรอกชื่อ-สกุล";
     if (!f.sex) return "กรุณาเลือกเพศ";
-    if (!f.birth_date || ageFromBirth(f.birth_date) === null) return "กรุณากรอกวันเกิดให้ถูกต้อง";
+    if (!f.bd_d || !f.bd_m || !f.bd_y) return "กรุณาเลือกวันเกิดให้ครบ (วัน เดือน ปี)";
+    if (f.birth_date === "invalid" || ageFromBirth(f.birth_date) === null) return "วันเกิดไม่ถูกต้อง เช่น เดือนนี้ไม่มีวันที่ 31";
     if (!f.hn.trim() && !f.phone.trim()) return "กรุณากรอก HN หรือเบอร์โทรอย่างน้อย 1 อย่าง";
   }
   if (s === 1 && (f.a === null || f.b === null || f.d === null)) return "กรุณาตอบให้ครบทุกข้อ";
@@ -34,9 +48,13 @@ function stepHTML() {
       ${field("full_name", "ชื่อ-สกุล *", "text", 'autocomplete="name"')}
       <div class="field" style="margin-bottom:16px"><span class="field-label">เพศ *</span>
         ${choicesHTML("sex", [{ v: "F", t: "หญิง" }, { v: "M", t: "ชาย" }], f.sex).replace('class="choices"', 'class="choices choice-row"')}</div>
-      <label class="field"><span>วัน/เดือน/ปีเกิด (ค.ศ.) *</span>
-        <input type="date" data-k="birth_date" value="${esc(f.birth_date)}">
-        <span class="muted" id="age" style="display:block;margin-top:4px">${age !== null ? `อายุ ${age} ปี` : ""}</span></label>
+      <div class="field" style="margin-bottom:16px"><span class="field-label">วันเกิด * <span class="muted" style="font-weight:400">(ปี พ.ศ.)</span></span>
+        <div class="bd-row">
+          ${sel("d", "วัน", Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]))}
+          ${sel("m", "เดือน", MONTHS.map((t, i) => [i + 1, t]))}
+          ${sel("y", "ปี พ.ศ.", Array.from({ length: 91 }, (_, i) => NOW_BE - 20 - i).map((y) => [y, y]))}
+        </div>
+        <div class="age-chip" id="age" ${age !== null ? "" : "hidden"}>${age !== null ? `อายุ ${age} ปี` : ""}</div></div>
       <div class="row">${field("hn", "HN (ถ้าทราบ)")}${field("phone", "เบอร์โทร", "tel", 'inputmode="tel"')}</div>
       <div class="row">${field("patient_weight", "น้ำหนัก กก. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}
         ${field("patient_height", "ส่วนสูง ซม. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}</div>
@@ -68,6 +86,7 @@ function stepHTML() {
   return `<div class="card"><h2><span class="ic">✅</span>ตรวจทานก่อนส่ง</h2><p class="muted" style="margin-top:-6px">ถ้าต้องการแก้ไข กด "ย้อนกลับ"</p><dl class="kv">
     <dt>ชื่อ-สกุล</dt><dd>${esc(f.full_name)}</dd>
     <dt>เพศ / อายุ</dt><dd>${f.sex === "F" ? "หญิง" : "ชาย"} / ${ageFromBirth(f.birth_date)} ปี</dd>
+    <dt>วันเกิด</dt><dd>${esc(thaiDate(f.birth_date))}</dd>
     <dt>HN / โทร</dt><dd>${esc(f.hn || "-")} / ${esc(f.phone || "-")}</dd>
     ${["a", "b", "d"].map((k) => `<dt>ข้อ ${k.toUpperCase()}</dt><dd>${esc(ans(k))}</dd>`).join("")}
     <dt>อาหารที่ใส่</dt><dd>${esc(foods)}</dd></dl></div>`;
@@ -98,10 +117,6 @@ app.addEventListener("input", (e) => {
   const k = e.target.dataset.k;
   if (k) {
     f[k] = e.target.value;
-    if (k === "birth_date") {
-      const a = ageFromBirth(f.birth_date);
-      document.getElementById("age").textContent = a !== null ? `อายุ ${a} ปี` : "";
-    }
   }
   const st = e.target.closest(".stepper");
   if (st && e.target.tagName === "INPUT") {
@@ -110,6 +125,17 @@ app.addEventListener("input", (e) => {
 });
 
 app.addEventListener("change", (e) => {
+  const bd = e.target.dataset.bd;
+  if (bd) {
+    f["bd_" + bd] = e.target.value;
+    f.birth_date = composeBirth();
+    const a = f.birth_date && f.birth_date !== "invalid" ? ageFromBirth(f.birth_date) : null;
+    const el = document.getElementById("age");
+    el.hidden = !(a !== null || f.birth_date === "invalid");
+    el.classList.toggle("bad", f.birth_date === "invalid");
+    el.textContent = f.birth_date === "invalid" ? "วันที่นี้ไม่มีจริง กรุณาตรวจสอบ" : a !== null ? `อายุ ${a} ปี` : "";
+    if (a !== null) { const er = document.getElementById("err"); if (er) er.hidden = true; }
+  }
   if (e.target.id === "consent") {
     f.consent = e.target.checked;
     document.getElementById("consentBox").classList.toggle("on", f.consent);
