@@ -1,5 +1,9 @@
 import { sb, esc, choicesHTML, bindChoices } from "./sb.js?v=9";
-import { QUESTIONS, PROTEIN_ITEMS, ageFromBirth, proteinTotal } from "./mna.js?v=9";
+import { QUESTIONS, PROTEIN_ITEMS, CATEGORY, PROTEIN_RESULTS, ageFromBirth, proteinTotal, scoreMNA, proteinNeed, suggestProteinResult, autoFollowups } from "./mna.js?v=10";
+const FU_PATIENT = { advice: "ปรับการกินให้ครบ 5 หมู่ และเพิ่มอาหารโปรตีน เช่น ไข่ นม เนื้อสัตว์", followup1m: "กลับมาประเมินซ้ำอีกครั้งใน 1 เดือน", refer: "ควรพบแพทย์หรือนักกำหนดอาหารเพื่อประเมินเพิ่มเติม" };
+const QK = ["a", "b", "c", "d", "e"];
+const qLabel = (k) => QUESTIONS[k].plain || QUESTIONS[k].label;
+const qOpts = (k) => QUESTIONS[k].options.map((o) => ({ v: o.v, t: o.p || o.t }));
 
 const STEPS = ["ข้อมูลทั่วไป", "คำถามสุขภาพ", "อาหารเมื่อวาน", "ตรวจทาน"];
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -21,7 +25,7 @@ const source = (new URLSearchParams(location.search).get("site") || "").slice(0,
 
 const f = {
   consent: false, full_name: "", hn: "", phone: "", sex: null, birth_date: "", bd_d: "", bd_m: "", bd_y: "",
-  patient_weight: "", patient_height: "", a: null, b: null, d: null, protein_items: {},
+  patient_weight: "", patient_height: "", wh_unknown: false, a: null, b: null, c: null, d: null, e: null, protein_items: {},
 };
 let step = 0;
 
@@ -33,11 +37,24 @@ function validate(s) {
     if (!f.bd_d || !f.bd_m || !f.bd_y) return "กรุณาเลือกวันเกิดให้ครบ (วัน เดือน ปี)";
     if (f.birth_date === "invalid" || ageFromBirth(f.birth_date) === null) return "วันเกิดไม่ถูกต้อง เช่น เดือนนี้ไม่มีวันที่ 31";
     if (!f.hn.trim() && !f.phone.trim()) return "กรุณากรอก HN หรือเบอร์โทรอย่างน้อย 1 อย่าง";
+    if (!f.wh_unknown) {
+      const w = Number(f.patient_weight), h = Number(f.patient_height);
+      if (!f.patient_weight || !f.patient_height) return "กรุณากรอกน้ำหนักและส่วนสูง (ประมาณได้) หรือติ๊ก 'ไม่ทราบ'";
+      if (w < 20 || w > 250) return "น้ำหนักไม่ถูกต้อง (20–250 กก.)";
+      if (h < 100 || h > 220) return "ส่วนสูงไม่ถูกต้อง (100–220 ซม.)";
+    }
   }
-  if (s === 1 && (f.a === null || f.b === null || f.d === null)) return "กรุณาตอบให้ครบทุกข้อ";
+  if (s === 1 && QK.some((k) => f[k] === null)) return "กรุณาตอบให้ครบทุกข้อ";
   return "";
 }
 
+function bmiInfo() {
+  if (f.wh_unknown) return "";
+  const w = Number(f.patient_weight), h = Number(f.patient_height);
+  if (!(w >= 20 && w <= 250 && h >= 100 && h <= 220)) return "";
+  const bmi = w / Math.pow(h / 100, 2), sc = bmi < 19 ? 0 : bmi < 21 ? 1 : bmi < 23 ? 2 : 3;
+  return `BMI <b>${(Math.round(bmi * 10) / 10).toFixed(1)}</b> · ข้อ F1 = <b>${sc}</b> คะแนน`;
+}
 const field = (key, label, type = "text", extra = "") =>
   `<label class="field"><span>${label}</span><input type="${type}" data-k="${key}" value="${esc(f[key])}" ${extra}></label>`;
 
@@ -56,17 +73,20 @@ function stepHTML() {
         </div>
         <div class="age-chip" id="age" ${age !== null ? "" : "hidden"}>${age !== null ? `อายุ ${age} ปี` : ""}</div></div>
       <div class="row">${field("hn", "HN (ถ้าทราบ)")}${field("phone", "เบอร์โทร", "tel", 'inputmode="tel"')}</div>
-      <div class="row">${field("patient_weight", "น้ำหนัก กก. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}
-        ${field("patient_height", "ส่วนสูง ซม. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}</div>
+      <div class="row wh-row${f.wh_unknown ? " off" : ""}">${field("patient_weight", "น้ำหนัก (กก.) *", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 52"' + (f.wh_unknown ? " disabled" : ""))}
+        ${field("patient_height", "ส่วนสูง (ซม.) *", "number", 'inputmode="decimal" step="0.1" placeholder="เช่น 155"' + (f.wh_unknown ? " disabled" : ""))}</div>
+      <div class="bmi-chip" id="bmiChip" ${bmiInfo() ? "" : "hidden"}>${bmiInfo()}</div>
+      <p class="muted" style="margin:-6px 0 8px">ระบบคำนวณดัชนีมวลกาย (BMI) ให้อัตโนมัติ ใส่ค่าประมาณได้</p>
+      <label class="mini-check"><input type="checkbox" id="whUnknown" ${f.wh_unknown ? "checked" : ""}> ไม่ทราบน้ำหนัก/ส่วนสูง (ให้เจ้าหน้าที่วัดให้)</label>
       <label class="choice${f.consent ? " on" : ""}" id="consentBox">
         <input type="checkbox" id="consent" ${f.consent ? "checked" : ""}>
         <span>ข้าพเจ้ายินยอมให้โรงพยาบาลเก็บและใช้ข้อมูลนี้เพื่อการประเมินและดูแลภาวะโภชนาการของข้าพเจ้า</span>
       </label></div>`;
   }
   if (step === 1) {
-    return `<div class="card"><h2><span class="ic">💬</span>คำถามสุขภาพ</h2><p class="muted" style="margin-top:-6px">เลือกคำตอบที่ตรงกับท่านมากที่สุด</p>${["a", "b", "d"].map((k) => `
-      <div class="q"><div class="q-title"><b>${k.toUpperCase()}</b>${esc(QUESTIONS[k].label)}</div>
-      ${choicesHTML(k, QUESTIONS[k].options, f[k])}</div>`).join("")}</div>`;
+    return `<div class="card"><h2><span class="ic">💬</span>คำถามสุขภาพ</h2><p class="muted" style="margin-top:-6px">เลือกคำตอบที่ตรงกับท่านมากที่สุด</p>${QK.map((k, i) => `
+      <div class="q"><div class="q-title"><b>${i + 1}</b>${esc(qLabel(k))}</div>
+      ${choicesHTML(k, qOpts(k), f[k])}</div>`).join("")}</div>`;
   }
   if (step === 2) {
     return `<div class="card"><h2><span class="ic">🍽️</span>อาหารที่กินเมื่อวาน (24 ชม.)</h2>
@@ -80,7 +100,7 @@ function stepHTML() {
           <button type="button" data-d="1" aria-label="เพิ่ม">+</button>
         </div></div>`).join("")}</div>`;
   }
-  const ans = (k) => (QUESTIONS[k].options.find((o) => o.v === f[k]) || {}).t || "-";
+  const ans = (k) => (qOpts(k).find((o) => o.v === f[k]) || {}).t || "-";
   const foods = PROTEIN_ITEMS.filter((it) => Number(f.protein_items[it.key]) > 0)
     .map((it) => `${it.name} ${f.protein_items[it.key]} ${it.unit}`).join(", ") || "-";
   return `<div class="card"><h2><span class="ic">✅</span>ตรวจทานก่อนส่ง</h2><p class="muted" style="margin-top:-6px">ถ้าต้องการแก้ไข กด "ย้อนกลับ"</p><dl class="kv">
@@ -88,7 +108,8 @@ function stepHTML() {
     <dt>เพศ / อายุ</dt><dd>${f.sex === "F" ? "หญิง" : "ชาย"} / ${ageFromBirth(f.birth_date)} ปี</dd>
     <dt>วันเกิด</dt><dd>${esc(thaiDate(f.birth_date))}</dd>
     <dt>HN / โทร</dt><dd>${esc(f.hn || "-")} / ${esc(f.phone || "-")}</dd>
-    ${["a", "b", "d"].map((k) => `<dt>ข้อ ${k.toUpperCase()}</dt><dd>${esc(ans(k))}</dd>`).join("")}
+    <dt>น้ำหนัก / ส่วนสูง</dt><dd>${f.wh_unknown ? "ไม่ทราบ (ให้เจ้าหน้าที่วัด)" : `${esc(f.patient_weight)} กก. / ${esc(f.patient_height)} ซม.<br><span class="muted">${bmiInfo()}</span>`}</dd>
+    ${QK.map((k, i) => `<dt>ข้อ ${i + 1}</dt><dd>${esc(ans(k))}</dd>`).join("")}
     <dt>อาหารที่ใส่</dt><dd>${esc(foods)}</dd></dl></div>`;
 }
 
@@ -117,6 +138,11 @@ app.addEventListener("input", (e) => {
   const k = e.target.dataset.k;
   if (k) {
     f[k] = e.target.value;
+    if (k === "patient_weight" || k === "patient_height") {
+      const c = document.getElementById("bmiChip"), t = bmiInfo();
+      if (c) { c.innerHTML = t; c.hidden = !t; }
+      const er = document.getElementById("err"); if (er && t) er.hidden = true;
+    }
   }
   const st = e.target.closest(".stepper");
   if (st && e.target.tagName === "INPUT") {
@@ -136,13 +162,19 @@ app.addEventListener("change", (e) => {
     el.textContent = f.birth_date === "invalid" ? "วันที่นี้ไม่มีจริง กรุณาตรวจสอบ" : a !== null ? `อายุ ${a} ปี` : "";
     if (a !== null) { const er = document.getElementById("err"); if (er) er.hidden = true; }
   }
+  if (e.target.id === "whUnknown") {
+    f.wh_unknown = e.target.checked;
+    if (f.wh_unknown) { f.patient_weight = ""; f.patient_height = ""; }
+    render();
+    return;
+  }
   if (e.target.id === "consent") {
     f.consent = e.target.checked;
     document.getElementById("consentBox").classList.toggle("on", f.consent);
   }
 });
 
-bindChoices(app, (name, v) => { f[name] = v; });
+bindChoices(app, (name, v) => { f[name] = v; const er = document.getElementById("err"); if (er) er.hidden = true; });
 
 app.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
@@ -163,18 +195,46 @@ app.addEventListener("click", async (e) => {
   if (b.id === "submit") {
     b.disabled = true; b.textContent = "กำลังส่ง...";
     const payload = { ...f, age: ageFromBirth(f.birth_date), source, protein_total: proteinTotal(f.protein_items) };
+    if (f.wh_unknown) { payload.patient_weight = ""; payload.patient_height = ""; }
+    delete payload.wh_unknown;
     const { data, error } = await sb.rpc("submit_assessment", { p: payload });
     if (error) {
       b.disabled = false; b.textContent = "ส่งแบบประเมิน";
       return showErr("ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่ หรือแจ้งเจ้าหน้าที่");
     }
-    app.innerHTML = `<div class="pull-up"><div class="card success">
-      <div class="check">✓</div><h1 style="font-size:1.4rem">ส่งแบบประเมินเรียบร้อยแล้ว</h1>
-      <p style="margin:0">กรุณาแจ้งรหัสนี้กับเจ้าหน้าที่</p>
-      <div class="code">${esc(data)}</div>
-      <p class="muted" style="margin:0">เจ้าหน้าที่จะชั่งน้ำหนัก วัดส่วนสูง<br>และประเมินส่วนที่เหลือให้ ขอบคุณค่ะ/ครับ 🙏</p></div></div>`;
+    app.innerHTML = `<div class="pull-up">${resultHTML(data, payload)}</div>`;
     window.scrollTo(0, 0);
   }
 });
+
+function resultHTML(code, p) {
+  const m = scoreMNA({ ...p, weight: p.patient_weight, height: p.patient_height });
+  const pTotal = p.protein_total, need = proteinNeed(p.patient_weight);
+  const pRes = suggestProteinResult(pTotal, need);
+  const cat = m.category ? CATEGORY[m.category] : null;
+  const fu = autoFollowups(m.category, pRes);
+  const pct = m.total === null ? 0 : Math.round((m.total / 14) * 100);
+  const head = `<div class="check">✓</div><h1 style="font-size:1.35rem;margin-bottom:4px">ส่งแบบประเมินเรียบร้อยแล้ว</h1>
+    <p class="muted" style="margin:0">รหัสอ้างอิง</p><div class="code">${esc(code)}</div>`;
+  if (!cat) {
+    return `<div class="card success">${head}
+      <p style="margin:0">ระบบคิดคะแนนส่วนที่ตอบได้แล้ว เหลือเพียง <b>น้ำหนัก/ส่วนสูง</b><br>กรุณาแจ้งรหัสนี้กับเจ้าหน้าที่เพื่อชั่งน้ำหนักและวัดส่วนสูง 🙏</p></div>`;
+  }
+  return `<div class="card success">${head}</div>
+    <div class="card result ${cat.cls}">
+      <h2><span class="ic">📋</span>ผลการประเมินเบื้องต้น</h2>
+      <div class="res-top">
+        <div class="gauge" style="--p:${pct}"><div><b>${m.total}</b><span>/14</span></div></div>
+        <div><div class="badge ${cat.cls}" style="font-size:.95rem">${esc(cat.label)}</div>
+          <p class="muted" style="margin:8px 0 0">BMI ${m.bmi} · คะแนน MNA®-SF ${m.total} จาก 14</p></div>
+      </div>
+      <div class="res-row"><span>🥚 โปรตีนที่ได้รับเมื่อวาน</span><b>${pTotal} กรัม</b></div>
+      ${need ? `<div class="res-row"><span>🎯 ที่ควรได้ต่อวัน</span><b>${need.min}–${need.max} กรัม</b></div>
+      <div class="res-row"><span>ผล</span><b class="${pRes === "adequate" ? "t-ok" : "t-warn"}">${esc(PROTEIN_RESULTS[pRes])}</b></div>` : ""}
+      ${fu.length ? `<div class="note" style="margin-top:14px"><b>คำแนะนำ</b><ul style="margin:6px 0 0;padding-left:20px">${fu.map((k) => `<li>${esc(FU_PATIENT[k])}</li>`).join("")}</ul></div>`
+        : `<div class="note" style="margin-top:14px">ภาวะโภชนาการดี ดูแลการกินแบบนี้ต่อไปนะคะ/ครับ 👍</div>`}
+      <p class="muted" style="margin:12px 0 0;font-size:.82rem">ผลนี้เป็นการคัดกรองเบื้องต้นจากคำตอบของท่าน เจ้าหน้าที่จะเห็นผลนี้ทันทีและอาจติดต่อกลับ</p>
+    </div>`;
+}
 
 render();

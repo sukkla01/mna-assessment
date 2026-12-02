@@ -58,9 +58,9 @@ app.innerHTML = `
       <div class="card">
         <h2><span class="ic">📝</span>2. MNA®-SF</h2>
         ${["a", "b", "c", "d", "e"].map((k) => `<div class="q"><div class="q-title"><b>${k.toUpperCase()}</b>${esc(QUESTIONS[k].label)}
-          ${["a", "b", "d"].includes(k) ? `<span class="muted"> (คนไข้ตอบ)</span>` : ""}</div>
+          ${r.assessor_name && r.assessor_name.startsWith("ประเมินอัตโนมัติ") || ["a", "b", "d"].includes(k) ? `<span class="muted"> (คนไข้ตอบ)</span>` : ""}</div>
           ${choicesHTML(k, QUESTIONS[k].options, r[k], true)}</div>`).join("")}
-        <p class="muted" id="fLine"></p>
+        <div id="fLine"></div>
       </div>
       <div class="card">
         <h2><span class="ic">🍽️</span>3. การกินโปรตีนใน 24 ชั่วโมง</h2>
@@ -113,9 +113,14 @@ function refresh() {
   const c = calc(), m = c.mna, cat = m.category ? CATEGORY[m.category] : null;
   $("bmiLine").innerHTML = `BMI: <strong>${m.bmi ?? "-"}</strong> กก./ม²` + (c.waist
     ? ` · รอบเอว: <span class="badge ${c.waist === "ok" ? "ok" : "warn"}">${c.waist === "ok" ? "≤ ส่วนสูง/2 (เหมาะสม)" : "> ส่วนสูง/2 (ภาวะโภชนาการเกินและอ้วนลงพุง)"}</span>` : "");
-  $("fLine").textContent = m.fSource === "F1" ? `ข้อ F: ใช้ F1 (BMI ${m.bmi}) = ${m.f} คะแนน`
-    : m.fSource === "F2" ? `ข้อ F: ไม่มี BMI ใช้ F2 (รอบน่อง ${r.calf} ซม.) = ${m.f} คะแนน`
-    : "ข้อ F: ใส่น้ำหนัก+ส่วนสูง (F1) หรือรอบน่อง (F2)";
+  const fOpt = (on, t, v) => `<div class="f-opt${on ? " on" : ""}"><span class="f-box">${on ? "✓" : ""}</span><span>${t}</span><b>${v}</b></div>`;
+  const f1 = m.fSource === "F1" ? m.f : null, f2 = m.fSource === "F2" ? m.f : null;
+  $("fLine").innerHTML = `<div class="q"><div class="q-title"><b>F1</b>ดัชนีมวลกาย (BMI) = น้ำหนัก (กก.) / [ส่วนสูง (ม.)]²
+      <span class="muted"> (คำนวณอัตโนมัติ${m.bmi ? ` · BMI ${m.bmi}` : ""})</span></div>
+      <div class="f-grid">${fOpt(f1 === 0, "BMI น้อยกว่า 19", 0)}${fOpt(f1 === 1, "BMI 19 – น้อยกว่า 21", 1)}${fOpt(f1 === 2, "BMI 21 – น้อยกว่า 23", 2)}${fOpt(f1 === 3, "BMI 23 ขึ้นไป", 3)}</div></div>
+    <div class="q"><div class="q-title"><b>F2</b>เส้นรอบวงน่อง (CC) <span class="muted"> (ใช้เมื่อหา BMI ไม่ได้${r.calf ? ` · ${esc(r.calf)} ซม.` : ""})</span></div>
+      <div class="f-grid">${fOpt(f2 === 0, "CC น้อยกว่า 31 ซม.", 0)}${fOpt(f2 === 3, "CC 31 ซม. ขึ้นไป", 3)}</div></div>
+    <p class="muted" style="margin:0">${m.fSource ? `ข้อ F = <b>${m.f}</b> คะแนน (จาก ${m.fSource})` : "ใส่น้ำหนัก+ส่วนสูง (F1) หรือรอบน่อง (F2) เพื่อคิดข้อ F"}</p>`;
   for (const it of PROTEIN_ITEMS) {
     const q = Number(r.protein_items[it.key]) || 0;
     $("g_" + it.key).textContent = q ? Math.round(q * it.grams * 10) / 10 : "-";

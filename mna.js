@@ -20,6 +20,7 @@ export const QUESTIONS = {
   },
   c: {
     label: "สามารถเคลื่อนไหวได้เองหรือไม่",
+    plain: "ท่านเดินหรือเคลื่อนไหวได้เองแค่ไหน",
     options: [
       { v: 0, t: "นอนบนเตียงหรือต้องอาศัยรถเข็นตลอดเวลา" },
       { v: 1, t: "ลุกจากเตียงหรือรถเข็นได้บ้าง แต่ไม่สามารถออกไปข้างนอกได้เอง" },
@@ -35,10 +36,11 @@ export const QUESTIONS = {
   },
   e: {
     label: "มีปัญหาทางจิตประสาท (Neuropsychological problems) หรือไม่",
+    plain: "ท่านมีปัญหาเรื่องความจำ หรือรู้สึกซึมเศร้าหรือไม่",
     options: [
-      { v: 0, t: "ความจำเสื่อมหรือซึมเศร้าอย่างรุนแรง" },
-      { v: 1, t: "ความจำเสื่อมเล็กน้อย" },
-      { v: 2, t: "ไม่มีปัญหาทางจิตประสาท" },
+      { v: 0, t: "ความจำเสื่อมหรือซึมเศร้าอย่างรุนแรง", p: "ความจำแย่มาก หรือซึมเศร้ารุนแรง" },
+      { v: 1, t: "ความจำเสื่อมเล็กน้อย", p: "หลงลืมบ้างเล็กน้อย" },
+      { v: 2, t: "ไม่มีปัญหาทางจิตประสาท", p: "ไม่มีปัญหา" },
     ],
   },
 };
@@ -154,4 +156,13 @@ export function proteinNeed(weight, group = "general") {
 export function suggestProteinResult(total, need) {
   if (!need || total === null) return null;
   return total >= need.min ? "adequate" : "low";
+}
+
+// คำแนะนำติดตามอัตโนมัติ (ตรงกับฟังก์ชัน submit_assessment ในฐานข้อมูล)
+export function autoFollowups(category, proteinResult) {
+  const out = [];
+  if (category === "malnourished") out.push("refer");
+  if (category === "risk") out.push("followup1m");
+  if (category === "risk" || category === "malnourished" || proteinResult === "low") out.unshift("advice");
+  return out;
 }
