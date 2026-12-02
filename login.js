@@ -1,4 +1,4 @@
-import { sb, esc } from "./sb.js";
+import { sb, esc } from "./sb.js?v=8";
 
 const app = document.getElementById("app");
 // ลิงก์จากอีเมลเชิญ/รีเซ็ตรหัสผ่าน จะมี type=invite หรือ type=recovery ใน URL
