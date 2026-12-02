@@ -14,6 +14,18 @@ const FU_SHORT = { advice: "ให้คำแนะนำโภชนากา�
 const catOf = (r) => r.mna_category || "pending";
 const catLabel = (r) => (r.mna_category ? CATEGORY[r.mna_category].label : "ข้อมูลไม่ครบ");
 const catShort = (r) => (r.mna_category ? CATEGORY[r.mna_category].short : "ข้อมูลไม่ครบ");
+
+// ปิดชื่อเพื่อความเป็นส่วนตัว: "นางประไพ ทดสอบสด" → "ประ**** ทด*****"
+let showFull = false;
+function maskName(full) {
+  const parts = String(full || "").trim().replace(/^(นางสาว|นาง|นาย|ด\.ญ\.|ด\.ช\.|เด็กหญิง|เด็กชาย|น\.ส\.|mrs?\.?|ms\.?|miss)\s*/i, "").split(/\s+/).filter(Boolean);
+  if (!parts.length) return "****";
+  const cut = (w, n) => { let out = "", c = 0; for (const ch of w) { const mark = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch); if (!mark && c === n) break; if (!mark) c++; out += ch; } return out; };
+  const bases = (w) => Array.from(w).filter((ch) => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)).length;
+  const keep = (w, n) => cut(w, Math.max(1, Math.min(n, bases(w) - 1))); // ชื่อสั้นจะโชว์น้อยลง ไม่ให้เห็นทั้งคำ
+  return [keep(parts[0], 3) + "****", ...parts.slice(1).map((w) => keep(w, 2) + "*****")].join(" ");
+}
+const nm = (r) => (showFull ? r.full_name : maskName(r.full_name));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function ago(iso) {
@@ -67,6 +79,7 @@ app.innerHTML = `
       <div class="lv-hero-r">
         <div class="lv-clock" id="clock">--:--</div>
         <div class="lv-tools">
+          <button class="lv-tool" id="eye" title="แสดง/ซ่อนชื่อเต็ม">🙈</button>
           <button class="lv-tool" id="sound" title="เสียงแจ้งเตือน"></button>
           <button class="lv-tool" id="tv" title="โหมดจอใหญ่">⛶</button>
           <button class="lv-tool" id="reload" title="รีเฟรช">↻</button>
@@ -151,7 +164,7 @@ function spotHTML(r) {
     <div class="lv-spot-body">
       <div class="lv-spot-ring">${ring(r)}<div class="lv-cat ${cat}">${esc(catLabel(r))}</div></div>
       <div class="lv-spot-info">
-        <h2>${esc(r.full_name)}</h2>
+        <h2>${esc(nm(r))}</h2>
         <div class="muted">${esc(sexAge(r))}${r.hn ? ` · HN ${esc(r.hn)}` : ""}${r.phone ? ` · ☎ ${esc(r.phone)}` : ""}</div>
         <div class="lv-metrics">
           <div><small>BMI</small><b>${r.bmi ?? "–"}</b></div>
@@ -187,7 +200,7 @@ function renderQueue() {
   $("queue").innerHTML = q.length ? q.slice(0, 7).map((r) => `
     <a class="lv-q ${catOf(r)}${st.fresh.has(r.id) ? " fresh" : ""}" href="view.html?id=${encodeURIComponent(r.id)}">
       <span class="lv-q-bar"></span>
-      <div class="lv-q-b"><b>${esc(r.full_name)}</b><small>${esc(catShort(r))}${r.mna_total != null ? ` · ${r.mna_total}/14` : ""} · <span class="ago" data-t="${esc(r.created_at)}">${ago(r.created_at)}</span></small></div>
+      <div class="lv-q-b"><b>${esc(nm(r))}</b><small>${esc(catShort(r))}${r.mna_total != null ? ` · ${r.mna_total}/14` : ""} · <span class="ago" data-t="${esc(r.created_at)}">${ago(r.created_at)}</span></small></div>
       <span class="lv-q-go">›</span></a>`).join("") + (q.length > 7 ? `<div class="muted lv-more">และอีก ${q.length - 7} ราย ดูในรายการทั้งหมด</div>` : "")
     : `<div class="lv-q-empty"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18"/><path d="m16 24 6 6 10-12"/></svg><div>ไม่มีรายที่ต้องติดตามในช่วงนี้</div></div>`;
 }
@@ -202,7 +215,7 @@ function renderFeed() {
     <a class="lv-item ${catOf(r)}${st.fresh.has(r.id) ? " fresh" : ""}" href="view.html?id=${encodeURIComponent(r.id)}" style="--i:${Math.min(i, 12)}">
       <div class="lv-time"><b>${hhmm(r.created_at)}</b><small class="ago" data-t="${esc(r.created_at)}">${ago(r.created_at)}</small></div>
       <span class="lv-node"></span>
-      <div class="lv-item-b"><b>${esc(r.full_name)}</b><small>${esc(sexAge(r))}${r.hn ? ` · HN ${esc(r.hn)}` : ""}</small></div>
+      <div class="lv-item-b"><b>${esc(nm(r))}</b><small>${esc(sexAge(r))}${r.hn ? ` · HN ${esc(r.hn)}` : ""}</small></div>
       <div class="lv-mini">${ring(r, 46, 5)}</div>
       <span class="badge ${r.mna_category ? CATEGORY[r.mna_category].cls : "pending"}">${esc(catShort(r))}</span>
     </a>`).join("");
@@ -262,7 +275,7 @@ function renderTable() {
       const c = r.mna_category && CATEGORY[r.mna_category];
       return `<tr data-id="${esc(r.id)}" class="${st.fresh.has(r.id) ? "fresh" : ""}"><td><span class="code-pill">${esc(r.ref_code)}</span></td>
         <td>${esc(new Date(r.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }))}</td>
-        <td><strong>${esc(r.full_name)}</strong></td><td>${esc(r.hn || "-")}</td><td>${esc(r.age ?? "-")}</td>
+        <td><strong>${esc(nm(r))}</strong></td><td>${esc(r.hn || "-")}</td><td>${esc(r.age ?? "-")}</td>
         <td>${r.mna_total != null ? `<strong>${r.mna_total}</strong><span class="muted">/14</span>` : `<span class="muted">-</span>`}</td>
         <td>${c ? `<span class="badge ${c.cls}">${c.short}</span>` : "-"}</td><td>${esc(r.protein_total ?? "-")}</td></tr>`;
     }).join("")}</tbody></table></div></div>`;
@@ -307,6 +320,12 @@ $("cat").onchange = (e) => { st.cat = e.target.value; renderTable(); };
 $("q").oninput = (e) => { st.q = e.target.value; renderTable(); };
 $("reload").onclick = () => { $("reload").classList.add("spin"); load().finally(() => setTimeout(() => $("reload").classList.remove("spin"), 500)); };
 $("csv").onclick = exportCSV;
+$("eye").onclick = () => {
+  showFull = !showFull;
+  $("eye").textContent = showFull ? "👁" : "🙈";
+  $("eye").classList.toggle("off", !showFull);
+  $("spot").dataset.sig = ""; render();
+};
 $("list").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) location.href = "view.html?id=" + encodeURIComponent(tr.dataset.id); };
 const paintSound = () => { $("sound").textContent = soundOn ? "🔔" : "🔕"; $("sound").classList.toggle("off", !soundOn); };
 paintSound();
@@ -342,7 +361,7 @@ function toast(r) {
   const el = document.createElement("div");
   el.className = "toast lv-toast " + catOf(r);
   el.innerHTML = `<div class="t-ic">🔔</div><div><div class="t-title">แบบประเมินใหม่ · ${esc(catShort(r))}</div>
-    <div>${esc(r.full_name)} · <span class="code-pill">${esc(r.ref_code)}</span></div></div>`;
+    <div>${esc(nm(r))} · <span class="code-pill">${esc(r.ref_code)}</span></div></div>`;
   el.onclick = () => { location.href = "view.html?id=" + encodeURIComponent(r.id); };
   $("toasts").prepend(el);
   setTimeout(() => el.classList.add("out"), 9000);
@@ -377,7 +396,7 @@ function showAlert(r) {
     <div class="lv-alert-burst" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join("")}</div>
     <div class="lv-alert-bell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
     <div class="lv-alert-k">มีคนไข้ส่งแบบประเมินเข้ามา${alertCount > 1 ? ` <span>+${alertCount - 1} รายก่อนหน้า</span>` : ""}</div>
-    <div class="lv-alert-name">${esc(r.full_name)}</div>
+    <div class="lv-alert-name">${esc(nm(r))}</div>
     <div class="muted">${esc(sexAge(r))}${r.hn ? ` · HN ${esc(r.hn)}` : ""} · <span class="code-pill">${esc(r.ref_code)}</span></div>
     <div class="lv-alert-res">${ring(r, 96, 9)}<div><div class="lv-cat ${cat}">${esc(catLabel(r))}</div>
       ${r.bmi ? `<div class="muted" style="margin-top:6px">BMI ${r.bmi} · โปรตีน ${r.protein_total ?? "-"} ก.</div>` : ""}</div></div>
@@ -396,7 +415,7 @@ function onInsert(r) {
   if (!st.rows.some((x) => x.id === r.id)) st.rows.unshift(r);
   render();
   renderSpot(r, true);
-  showAlert(r); beep(); flash(r); titleBlink(r.full_name);
+  showAlert(r); beep(); flash(r); titleBlink(nm(r));
   setTimeout(() => { st.fresh.delete(r.id); render(); }, 60000);
 }
 sb.channel("assessments-live")
