@@ -2,6 +2,7 @@ import { sb, esc, choicesHTML, bindChoices } from "./sb.js";
 import { QUESTIONS, PROTEIN_ITEMS, ageFromBirth, proteinTotal } from "./mna.js";
 
 const STEPS = ["ข้อมูลทั่วไป", "คำถามสุขภาพ", "อาหารเมื่อวาน", "ตรวจทาน"];
+const EMOJI = { meat: "🍗", tofu: "🧈", egg: "🥚", eggwhite: "🍳", beans: "🫘", rice: "🍚", vegCooked: "🥦", vegRaw: "🥗", milk: "🥛", soymilk: "🧃" };
 const app = document.getElementById("app");
 const source = (new URLSearchParams(location.search).get("site") || "").slice(0, 40);
 
@@ -29,13 +30,13 @@ const field = (key, label, type = "text", extra = "") =>
 function stepHTML() {
   if (step === 0) {
     const age = ageFromBirth(f.birth_date);
-    return `<div class="card"><h2>ข้อมูลทั่วไป</h2>
+    return `<div class="card"><h2><span class="ic">👤</span>ข้อมูลทั่วไป</h2>
       ${field("full_name", "ชื่อ-สกุล *", "text", 'autocomplete="name"')}
-      <div class="field"><span style="font-weight:600;display:block;margin-bottom:6px">เพศ *</span>
-        ${choicesHTML("sex", [{ v: "F", t: "หญิง" }, { v: "M", t: "ชาย" }], f.sex)}</div>
+      <div class="field" style="margin-bottom:16px"><span class="field-label">เพศ *</span>
+        ${choicesHTML("sex", [{ v: "F", t: "หญิง" }, { v: "M", t: "ชาย" }], f.sex).replace('class="choices"', 'class="choices choice-row"')}</div>
       <label class="field"><span>วัน/เดือน/ปีเกิด (ค.ศ.) *</span>
         <input type="date" data-k="birth_date" value="${esc(f.birth_date)}">
-        <span class="muted" id="age">${age !== null ? `อายุ ${age} ปี` : ""}</span></label>
+        <span class="muted" id="age" style="display:block;margin-top:4px">${age !== null ? `อายุ ${age} ปี` : ""}</span></label>
       <div class="row">${field("hn", "HN (ถ้าทราบ)")}${field("phone", "เบอร์โทร", "tel", 'inputmode="tel"')}</div>
       <div class="row">${field("patient_weight", "น้ำหนัก กก. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}
         ${field("patient_height", "ส่วนสูง ซม. (ถ้าทราบ)", "number", 'inputmode="decimal" step="0.1"')}</div>
@@ -45,15 +46,16 @@ function stepHTML() {
       </label></div>`;
   }
   if (step === 1) {
-    return `<div class="card"><h2>คำถามสุขภาพ</h2>${["a", "b", "d"].map((k) => `
+    return `<div class="card"><h2><span class="ic">💬</span>คำถามสุขภาพ</h2><p class="muted" style="margin-top:-6px">เลือกคำตอบที่ตรงกับท่านมากที่สุด</p>${["a", "b", "d"].map((k) => `
       <div class="q"><div class="q-title"><b>${k.toUpperCase()}</b>${esc(QUESTIONS[k].label)}</div>
       ${choicesHTML(k, QUESTIONS[k].options, f[k])}</div>`).join("")}</div>`;
   }
   if (step === 2) {
-    return `<div class="card"><h2>อาหารที่กินใน 24 ชั่วโมงที่ผ่านมา</h2>
+    return `<div class="card"><h2><span class="ic">🍽️</span>อาหารที่กินเมื่อวาน (24 ชม.)</h2>
       <p class="muted">ใส่จำนวนรวมทั้งวัน ถ้าไม่ได้กินให้เว้นไว้ (ใส่ครึ่งได้ เช่น 1.5)</p>
-      ${PROTEIN_ITEMS.map((it) => `<div class="food">
-        <div><div style="font-weight:600">${esc(it.name)}</div><div class="muted">หน่วย: ${esc(it.unit)}</div></div>
+      ${PROTEIN_ITEMS.map((it) => `<div class="food${f.protein_items[it.key] ? " has" : ""}">
+        <div class="emoji" aria-hidden="true">${EMOJI[it.key] || "🍴"}</div>
+        <div><div style="font-weight:600;line-height:1.35">${esc(it.name)}</div><div class="muted">${esc(it.unit)}</div></div>
         <div class="stepper" data-item="${it.key}">
           <button type="button" data-d="-1" aria-label="ลด">−</button>
           <input type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${f.protein_items[it.key] || ""}">
@@ -63,7 +65,7 @@ function stepHTML() {
   const ans = (k) => (QUESTIONS[k].options.find((o) => o.v === f[k]) || {}).t || "-";
   const foods = PROTEIN_ITEMS.filter((it) => Number(f.protein_items[it.key]) > 0)
     .map((it) => `${it.name} ${f.protein_items[it.key]} ${it.unit}`).join(", ") || "-";
-  return `<div class="card"><h2>ตรวจทานก่อนส่ง</h2><dl class="kv">
+  return `<div class="card"><h2><span class="ic">✅</span>ตรวจทานก่อนส่ง</h2><p class="muted" style="margin-top:-6px">ถ้าต้องการแก้ไข กด "ย้อนกลับ"</p><dl class="kv">
     <dt>ชื่อ-สกุล</dt><dd>${esc(f.full_name)}</dd>
     <dt>เพศ / อายุ</dt><dd>${f.sex === "F" ? "หญิง" : "ชาย"} / ${ageFromBirth(f.birth_date)} ปี</dd>
     <dt>HN / โทร</dt><dd>${esc(f.hn || "-")} / ${esc(f.phone || "-")}</dd>
@@ -73,15 +75,15 @@ function stepHTML() {
 
 function render(err = "") {
   app.innerHTML = `
-    <h1 style="font-size:1.35rem">แบบประเมินภาวะโภชนาการและการกินโปรตีนในผู้สูงอายุ</h1>
-    <p class="muted">ขั้นที่ ${step + 1} จาก ${STEPS.length}: ${STEPS[step]}</p>
-    <div style="display:flex;gap:6px;margin-bottom:16px">${STEPS.map((_, i) =>
-      `<div style="flex:1;height:6px;border-radius:3px;background:${i <= step ? "var(--brand)" : "var(--line)"}"></div>`).join("")}</div>
-    ${stepHTML()}
-    <div class="err" id="err" ${err ? "" : "hidden"}>${esc(err)}</div>
-    <div class="row" style="margin-top:8px">
-      ${step > 0 ? `<button class="btn ghost block" id="back">ย้อนกลับ</button>` : ""}
-      ${step < 3 ? `<button class="btn block" id="next">ถัดไป</button>` : `<button class="btn block" id="submit">ส่งแบบประเมิน</button>`}
+    <div class="pull-up">
+      <div class="steps">${STEPS.map((t, i) =>
+        `<div class="s ${i < step ? "done" : i === step ? "now" : ""}"><div class="dot">${i < step ? "✓" : i + 1}</div><span>${t}</span></div>`).join("")}</div>
+      ${stepHTML()}
+      <div class="err" id="err" ${err ? "" : "hidden"}>${esc(err)}</div>
+      <div class="actions sticky-actions">
+        ${step > 0 ? `<button class="btn ghost block" id="back">← ย้อนกลับ</button>` : ""}
+        ${step < 3 ? `<button class="btn block primary-lg" id="next">ถัดไป →</button>` : `<button class="btn block primary-lg" id="submit">ส่งแบบประเมิน</button>`}
+      </div>
     </div>`;
   window.scrollTo(0, 0);
 }
@@ -123,6 +125,7 @@ app.addEventListener("click", async (e) => {
     const st = b.closest(".stepper"), inp = st.querySelector("input");
     const v = Math.max(0, Math.min(50, (Number(inp.value) || 0) + Number(b.dataset.d)));
     inp.value = v || ""; f.protein_items[st.dataset.item] = v;
+    st.closest(".food").classList.toggle("has", v > 0);
     return;
   }
   if (b.id === "next") {
@@ -139,11 +142,11 @@ app.addEventListener("click", async (e) => {
       b.disabled = false; b.textContent = "ส่งแบบประเมิน";
       return showErr("ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่ หรือแจ้งเจ้าหน้าที่");
     }
-    app.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
-      <div style="font-size:56px">✅</div><h1>ส่งแบบประเมินเรียบร้อยแล้ว</h1>
-      <p>กรุณาแจ้งรหัสนี้กับเจ้าหน้าที่</p>
-      <div style="font-size:2.6rem;font-weight:700;letter-spacing:6px;color:var(--brand)">${esc(data)}</div>
-      <p class="muted">เจ้าหน้าที่จะชั่งน้ำหนัก วัดส่วนสูง และประเมินส่วนที่เหลือให้</p></div>`;
+    app.innerHTML = `<div class="pull-up"><div class="card success">
+      <div class="check">✓</div><h1 style="font-size:1.4rem">ส่งแบบประเมินเรียบร้อยแล้ว</h1>
+      <p style="margin:0">กรุณาแจ้งรหัสนี้กับเจ้าหน้าที่</p>
+      <div class="code">${esc(data)}</div>
+      <p class="muted" style="margin:0">เจ้าหน้าที่จะชั่งน้ำหนัก วัดส่วนสูง<br>และประเมินส่วนที่เหลือให้ ขอบคุณค่ะ/ครับ 🙏</p></div></div>`;
     window.scrollTo(0, 0);
   }
 });

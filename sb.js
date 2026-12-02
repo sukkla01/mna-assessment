@@ -17,10 +17,10 @@ export async function requireStaff(active) {
   if (!ok) { await sb.auth.signOut(); location.replace("login.html"); throw new Error("redirect"); }
   const bar = document.createElement("header");
   bar.className = "topbar no-print";
-  const link = (href, t) => `<a href="${href}" class="${active === href ? "active" : ""}">${t}</a>`;
-  bar.innerHTML = `<div class="wrap-wide"><strong>MNA Dashboard</strong>
-    ${link("dashboard.html", "รายการประเมิน")}${link("qr.html", "QR สำหรับคนไข้")}
-    <span class="spacer"></span><span style="opacity:.85;font-size:.9em">${esc(data.session.user.email)}</span>
+  const link = (href, t) => `<a href="${href}" class="nav ${active === href ? "active" : ""}">${t}</a>`;
+  bar.innerHTML = `<div class="wrap-wide"><a class="brand" href="dashboard.html" style="text-decoration:none"><span class="lg">🥗</span><span>MNA Dashboard</span></a>
+    ${link("dashboard.html", "📋 รายการ")}${link("qr.html", "🔳 QR คนไข้")}
+    <span class="spacer"></span><span class="who">${esc(data.session.user.email)}</span>
     <button class="btn sm ghost" id="logout">ออกจากระบบ</button></div>`;
   document.body.prepend(bar);
   bar.querySelector("#logout").onclick = async () => { await sb.auth.signOut(); location.replace("login.html"); };

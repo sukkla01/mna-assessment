@@ -6,7 +6,7 @@ const authHash = (window.__authHash || location.hash).slice(1);
 const linkType = new URLSearchParams(authHash).get("type") || new URLSearchParams(location.search).get("type");
 
 function loginView(err = "", info = "") {
-  app.innerHTML = `<h1 style="font-size:1.3rem">เข้าสู่ระบบเจ้าหน้าที่</h1>
+  app.innerHTML = `<h2 style="font-size:1.1rem">เข้าสู่ระบบ</h2>
     <form id="f">
       <label class="field"><span>อีเมล</span><input type="email" id="email" autocomplete="username" required></label>
       <label class="field"><span>รหัสผ่าน</span><input type="password" id="pw" autocomplete="current-password" required></label>
@@ -34,7 +34,7 @@ function loginView(err = "", info = "") {
 }
 
 function setPasswordView(err = "") {
-  app.innerHTML = `<h1 style="font-size:1.3rem">ตั้งรหัสผ่าน</h1>
+  app.innerHTML = `<h2 style="font-size:1.1rem">ตั้งรหัสผ่าน</h2>
     <p class="muted">ตั้งรหัสผ่านสำหรับเข้า dashboard (อย่างน้อย 8 ตัวอักษร)</p>
     <form id="f">
       <label class="field"><span>รหัสผ่านใหม่</span><input type="password" id="pw" autocomplete="new-password" minlength="8" required></label>

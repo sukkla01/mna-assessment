@@ -8,15 +8,15 @@ const st = { rows: [], from: thaiDate(6), to: thaiDate(0), status: "all", cat: "
 await requireStaff("dashboard.html");
 
 app.innerHTML = `
-  <div class="grid4" style="margin-top:10px" id="stats"></div>
+  <div class="page-title"><div><h1>รายการประเมิน</h1><div class="muted">ภาวะโภชนาการผู้สูงอายุ (MNA®-SF)</div></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost sm" id="reload">↻ รีเฟรช</button><button class="btn sm" id="csv">⬇ ส่งออก Excel</button></div></div>
+  <div class="grid4" id="stats"></div>
   <div class="filters">
     <label>ตั้งแต่<br><input type="date" id="from" value="${st.from}"></label>
     <label>ถึง<br><input type="date" id="to" value="${st.to}"></label>
     <label>สถานะ<br><select id="status"><option value="all">ทั้งหมด</option><option value="pending">รอประเมิน</option><option value="completed">เสร็จแล้ว</option></select></label>
     <label>ผล MNA<br><select id="cat"><option value="all">ทั้งหมด</option>${Object.entries(CATEGORY).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join("")}</select></label>
     <label style="flex:1;min-width:200px">ค้นหา (ชื่อ / HN / โทร / รหัส)<br><input type="text" id="q" style="width:100%"></label>
-    <button class="btn ghost sm" id="reload">รีเฟรช</button>
-    <button class="btn sm" id="csv">ส่งออก Excel (CSV)</button>
   </div>
   <div class="err" id="err" hidden></div>
   <p class="muted" id="upd"></p>
@@ -45,30 +45,30 @@ function filtered() {
 
 function render() {
   const R = st.rows, count = (fn) => R.filter(fn).length;
-  const stat = (cls, label, n) => `<div class="stat ${cls}"><div class="muted">${label}</div><div class="n">${n}</div></div>`;
+  const stat = (cls, label, n) => `<div class="stat ${cls}"><div class="lbl">${label}</div><div class="n">${n}</div></div>`;
   $("stats").innerHTML =
-    stat("", "ทั้งหมด", R.length) + stat("", "รอเจ้าหน้าที่ประเมิน", count((r) => r.status === "pending")) +
+    stat("brand", "ทั้งหมด", R.length) + stat("pend", "⏳ รอเจ้าหน้าที่ประเมิน", count((r) => r.status === "pending")) +
     stat("ok", "ภาวะโภชนาการปกติ", count((r) => r.mna_category === "normal")) +
     stat("warn", "เสี่ยงขาดสารอาหาร", count((r) => r.mna_category === "risk")) +
     stat("bad", "ขาดสารอาหาร", count((r) => r.mna_category === "malnourished"));
 
   const rows = filtered();
   $("csv").disabled = !rows.length;
-  if (!rows.length) { $("list").innerHTML = `<div class="card muted">ยังไม่มีรายการในช่วงนี้</div>`; return; }
-  $("list").innerHTML = `<div style="overflow-x:auto"><table class="list"><thead><tr>
+  if (!rows.length) { $("list").innerHTML = `<div class="card" style="text-align:center;padding:40px"><div style="font-size:2.2rem">📭</div><div class="muted">ยังไม่มีรายการในช่วงนี้</div></div>`; return; }
+  $("list").innerHTML = `<div class="table-card"><div style="overflow-x:auto"><table class="list"><thead><tr>
     <th>รหัส</th><th>เวลาส่ง</th><th>ชื่อ-สกุล</th><th>HN</th><th>อายุ</th><th>MNA</th><th>ผล</th><th>โปรตีน (ก.)</th><th>สถานะ</th>
     </tr></thead><tbody>${rows.map((r) => {
       const c = r.mna_category && CATEGORY[r.mna_category];
       return `<tr data-id="${esc(r.id)}">
-        <td><strong>${esc(r.ref_code)}</strong></td>
+        <td><span class="code-pill">${esc(r.ref_code)}</span></td>
         <td>${esc(new Date(r.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }))}</td>
-        <td>${esc(r.full_name)}</td><td>${esc(r.hn || "-")}</td><td>${esc(r.age ?? "-")}</td>
-        <td>${r.mna_total ?? "-"}${r.mna_total != null ? " / 14" : ""}</td>
+        <td><strong>${esc(r.full_name)}</strong></td><td>${esc(r.hn || "-")}</td><td>${esc(r.age ?? "-")}</td>
+        <td>${r.mna_total != null ? `<strong>${r.mna_total}</strong><span class="muted">/14</span>` : `<span class="muted">-</span>`}</td>
         <td>${c ? `<span class="badge ${c.cls}">${c.short}</span>` : "-"}</td>
         <td>${esc(r.protein_total ?? "-")}</td>
         <td>${r.status === "completed" ? `<span class="badge ok">เสร็จแล้ว</span>` : `<span class="badge pending">รอประเมิน</span>`}</td>
       </tr>`;
-    }).join("")}</tbody></table></div>`;
+    }).join("")}</tbody></table></div></div>`;
 }
 
 function exportCSV() {

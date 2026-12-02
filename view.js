@@ -42,7 +42,7 @@ app.innerHTML = `
   <div class="detail-grid" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px">
     <div>
       <div class="card">
-        <h2>1. ข้อมูลทั่วไป <span class="muted" style="font-weight:400">รหัส ${esc(r.ref_code)}</span></h2>
+        <h2><span class="ic">👤</span>1. ข้อมูลทั่วไป <span class="muted" style="font-weight:400">รหัส ${esc(r.ref_code)}</span></h2>
         <dl class="kv">
           <dt>ชื่อ-สกุล</dt><dd>${esc(r.full_name)}</dd>
           <dt>เพศ / อายุ</dt><dd>${r.sex === "F" ? "หญิง" : r.sex === "M" ? "ชาย" : "-"} / ${esc(r.age ?? "-")} ปี</dd>
@@ -56,15 +56,15 @@ app.innerHTML = `
         <p id="bmiLine"></p>
       </div>
       <div class="card">
-        <h2>2. MNA®-SF</h2>
+        <h2><span class="ic">📝</span>2. MNA®-SF</h2>
         ${["a", "b", "c", "d", "e"].map((k) => `<div class="q"><div class="q-title"><b>${k.toUpperCase()}</b>${esc(QUESTIONS[k].label)}
           ${["a", "b", "d"].includes(k) ? `<span class="muted"> (คนไข้ตอบ)</span>` : ""}</div>
           ${choicesHTML(k, QUESTIONS[k].options, r[k], true)}</div>`).join("")}
         <p class="muted" id="fLine"></p>
       </div>
       <div class="card">
-        <h2>3. การกินโปรตีนใน 24 ชั่วโมง</h2>
-        <div style="overflow-x:auto"><table class="list" style="margin-bottom:12px"><thead><tr><th>รายการอาหาร</th><th>ปริมาณ</th><th>เกณฑ์</th><th>โปรตีน (ก.)</th></tr></thead><tbody>
+        <h2><span class="ic">🍽️</span>3. การกินโปรตีนใน 24 ชั่วโมง</h2>
+        <div style="overflow-x:auto"><table class="list" style="margin-bottom:12px;border:1px solid var(--line);border-radius:12px"><thead><tr><th>รายการอาหาร</th><th>ปริมาณ</th><th>เกณฑ์</th><th>โปรตีน (ก.)</th></tr></thead><tbody>
           ${PROTEIN_ITEMS.map((it) => `<tr style="cursor:default"><td>${esc(it.name)}</td>
             <td style="white-space:nowrap"><input type="number" step="0.5" min="0" data-item="${it.key}" value="${esc(r.protein_items[it.key] || "")}" style="width:80px;padding:6px 8px"> ${esc(it.unit)}</td>
             <td class="muted">${esc(it.rule)}</td><td id="g_${it.key}"></td></tr>`).join("")}
@@ -81,8 +81,8 @@ app.innerHTML = `
       </div>
     </div>
     <div>
-      <div class="card" style="position:sticky;top:10px">
-        <h2>สรุปผล</h2>
+      <div class="card" style="position:sticky;top:76px">
+        <h2><span class="ic">📊</span>สรุปผล</h2>
         <div class="total-box none" id="totalBox"></div>
         <p class="muted" style="margin-top:8px">12–14 ปกติ · 8–11 เสี่ยง · 0–7 ขาดสารอาหาร</p>
         <p id="sumProtein"></p>
