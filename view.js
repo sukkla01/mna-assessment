@@ -1,8 +1,8 @@
-import { sb, esc, requireStaff, choicesHTML, bindChoices } from "./sb.js?v=8";
+import { sb, esc, requireStaff, choicesHTML, bindChoices } from "./sb.js?v=9";
 import {
   QUESTIONS, PROTEIN_ITEMS, PROTEIN_RESULTS, FOLLOWUPS, CATEGORY,
   scoreMNA, waistStatus, proteinTotal, proteinNeed, suggestProteinResult,
-} from "./mna.js?v=8";
+} from "./mna.js?v=9";
 
 const app = document.getElementById("app");
 const id = new URLSearchParams(location.search).get("id");

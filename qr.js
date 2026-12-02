@@ -1,5 +1,5 @@
 import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
-import { esc, requireStaff } from "./sb.js?v=8";
+import { esc, requireStaff } from "./sb.js?v=9";
 
 await requireStaff("qr.html");
 const app = document.getElementById("app");

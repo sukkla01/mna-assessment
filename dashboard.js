@@ -1,5 +1,5 @@
-import { sb, esc, requireStaff } from "./sb.js?v=8";
-import { CATEGORY, PROTEIN_RESULTS, PROTEIN_ITEMS, FOLLOWUPS } from "./mna.js?v=8";
+import { sb, esc, requireStaff } from "./sb.js?v=9";
+import { CATEGORY, PROTEIN_RESULTS, PROTEIN_ITEMS, FOLLOWUPS } from "./mna.js?v=9";
 
 const app = document.getElementById("app");
 const thaiDate = (offsetDays = 0) => new Date(Date.now() + 7 * 3600e3 - offsetDays * 86400e3).toISOString().slice(0, 10);

@@ -1,7 +1,7 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=8";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=9";
 
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+// supabase-js โหลดเป็นไฟล์เดียว (UMD) จาก <script defer> ใน HTML เพื่อลดจำนวนรอบการโหลด
+export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 export function esc(v) {
   return v === null || v === undefined ? "" : String(v)
@@ -13,8 +13,10 @@ export function esc(v) {
 export async function requireStaff(active) {
   const { data } = await sb.auth.getSession();
   if (!data.session) { location.replace("login.html"); throw new Error("redirect"); }
-  const { data: ok } = await sb.rpc("is_staff");
-  if (!ok) { await sb.auth.signOut(); location.replace("login.html"); throw new Error("redirect"); }
+  // เช็กสิทธิ์เจ้าหน้าที่แบบไม่บล็อกหน้า (ข้อมูลจริงถูกป้องกันด้วย RLS อยู่แล้ว) ให้หน้าเริ่มโหลดข้อมูลได้ทันที
+  sb.rpc("is_staff").then(async ({ data: ok }) => {
+    if (ok === false) { await sb.auth.signOut(); location.replace("login.html"); }
+  });
   document.body.classList.add("staff"); // หน้าเจ้าหน้าที่ใช้ตัวอักษรเล็กกว่าหน้าคนไข้
   const bar = document.createElement("header");
   bar.className = "topbar no-print";
