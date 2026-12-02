@@ -13,23 +13,60 @@
 <link rel="modulepreload" href="sb.js?v=9"><link rel="modulepreload" href="config.js?v=9"><link rel="modulepreload" href="mna.js?v=9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
-<body>
-<main class="landing">
-  <div>
-    <div class="panel">
-      <div class="top">
-        <div class="logo">🩺</div>
-        <h1>สำหรับเจ้าหน้าที่</h1>
-        <p>ระบบติดตามภาวะโภชนาการผู้สูงอายุ</p>
-      </div>
-      <div class="body" id="app"><p class="muted">กำลังโหลด...</p></div>
+<body class="auth-body">
+<main class="auth">
+  <section class="auth-art" aria-hidden="true">
+    <svg class="auth-blobs" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7fe0d2" stop-opacity=".55"/><stop offset="1" stop-color="#7fe0d2" stop-opacity="0"/></radialGradient>
+        <radialGradient id="g2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f2c26b" stop-opacity=".35"/><stop offset="1" stop-color="#f2c26b" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle class="b1" cx="120" cy="160" r="220" fill="url(#g1)"/>
+      <circle class="b2" cx="520" cy="620" r="260" fill="url(#g2)"/>
+      <circle class="b3" cx="480" cy="140" r="160" fill="url(#g1)"/>
+    </svg>
+    <div class="auth-art-inner">
+      <div class="auth-brand"><span class="auth-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.65-9.5 9-9.5 9z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></svg></span>MNA Nutrition</div>
+      <svg class="auth-illus" viewBox="0 0 320 240">
+        <rect x="40" y="30" width="240" height="170" rx="22" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.25)"/>
+        <rect x="62" y="54" width="90" height="10" rx="5" fill="rgba(255,255,255,.55)"/>
+        <rect x="62" y="72" width="60" height="8" rx="4" fill="rgba(255,255,255,.3)"/>
+        <g class="bars-a">
+          <rect x="66" y="150" width="22" height="32" rx="6" fill="#bff3ea"/>
+          <rect x="98" y="128" width="22" height="54" rx="6" fill="#8fe5d8"/>
+          <rect x="130" y="110" width="22" height="72" rx="6" fill="#f6cd7c"/>
+          <rect x="162" y="136" width="22" height="46" rx="6" fill="#bff3ea"/>
+        </g>
+        <circle cx="232" cy="130" r="34" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="12"/>
+        <circle class="ring-a" cx="232" cy="130" r="34" fill="none" stroke="#f6cd7c" stroke-width="12" stroke-linecap="round" stroke-dasharray="214" stroke-dashoffset="214" transform="rotate(-90 232 130)"/>
+        <path class="pulse-a" d="M52 214h60l12-18 16 30 12-22 10 10h106" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="float-a"><circle cx="286" cy="40" r="20" fill="#fff"/><text x="286" y="47" text-anchor="middle" font-size="20">🥚</text></g>
+        <g class="float-b"><circle cx="30" cy="110" r="18" fill="#fff"/><text x="30" y="116" text-anchor="middle" font-size="17">🥛</text></g>
+        <g class="float-c"><circle cx="300" cy="200" r="16" fill="#fff"/><text x="300" y="206" text-anchor="middle" font-size="15">🐟</text></g>
+      </svg>
+      <h2>ติดตามภาวะโภชนาการ<br>ผู้สูงอายุแบบเรียลไทม์</h2>
+      <ul class="auth-feats">
+        <li><span>⚡</span>เห็นผลทันทีเมื่อผู้ป่วยส่งแบบประเมิน</li>
+        <li><span>📊</span>สรุปคะแนน MNA-SF และโปรตีนอัตโนมัติ</li>
+        <li><span>🔒</span>เข้าถึงได้เฉพาะเจ้าหน้าที่ที่ได้รับเชิญ</li>
+      </ul>
     </div>
-    <p class="foot"><a href="index.html">← กลับหน้าแรก</a></p>
-  </div>
+    <svg class="auth-wave" viewBox="0 0 1440 120" preserveAspectRatio="none"><path class="w1" d="M0 60c240 50 480 50 720 0s480-50 720 0v60H0z" fill="rgba(255,255,255,.08)"/><path class="w2" d="M0 80c240-40 480-40 720 0s480 40 720 0v40H0z" fill="rgba(255,255,255,.1)"/></svg>
+  </section>
+  <section class="auth-side">
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="auth-mark lg"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.65-9.5 9-9.5 9z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></svg></span>
+        <p class="auth-kicker">สำหรับเจ้าหน้าที่</p>
+      </div>
+      <div id="app"><div class="auth-skel"><i></i><i></i><i></i></div></div>
+    </div>
+    <p class="auth-foot"><a href="index.html">← กลับหน้าแรก</a><span>·</span><a href="form.html">แบบประเมินสำหรับผู้ป่วย</a></p>
+  </section>
 </main>
 <script>window.__authHash = location.hash;</script>
-<script type="module" src="login.js?v=9"></script>
+<script type="module" src="login.js?v=10"></script>
 </body>
 </html>
